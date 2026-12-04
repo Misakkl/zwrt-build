@@ -199,12 +199,24 @@ jobs:
             echo "CONFIG_TARGET_zte=y"
             echo "CONFIG_TARGET_zte_zx279133=y"
             echo "CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y"
-            echo "CONFIG_TARGET_MULTI_PROFILE=y"
-            echo "CONFIG_TARGET_PER_DEVICE_ROOTFS=y"
           } > .config
           make defconfig
-          echo "=== 已选机型 ==="
-          grep -E '^CONFIG_TARGET_zte_zx279133_DEVICE_.*=y' .config
+
+          # 注意：不要加 CONFIG_TARGET_MULTI_PROFILE。
+          # 开了之后机型符号会全部变成 is not set、TARGET_PROFILE 也消失，
+          # defconfig 虽然返回 0，但实际没选中任何机型。
+          echo "=== 校验机型确实被选中 ==="
+          grep -qE "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y" .config \
+            || { echo "ERROR: ${DEVICE} 未被选中"; grep "f7005" .config | head; exit 1; }
+          grep -E "^CONFIG_TARGET_(BOARD|SUBTARGET|PROFILE)=" .config
+          echo "OK: 目标机型已就绪"
+
+      - name: Prepare ccache
+        run: |
+          mkdir -p "$HOME/.ccache"
+          export CCACHE_DIR="$HOME/.ccache"
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G || true
 
       - name: Restore ccache
         uses: actions/cache/restore@v4
