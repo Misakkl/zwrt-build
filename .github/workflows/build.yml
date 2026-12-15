@@ -42,7 +42,10 @@ jobs:
     outputs:
       sha: ${{ steps.up.outputs.sha }}
       short: ${{ steps.up.outputs.short }}
-      changed: ${{ steps.up.outputs.changed }}
+      # 注意：changed 是由步骤 probe输出的（Check if this build already exists）
+      # 不是 up。写成 steps.up.outputs.changed 会永远为空，
+      # build 的 if 条件永远为假，定时任务从来不会编译。
+      changed: ${{ steps.probe.outputs.changed }}
       devices: ${{ steps.dev.outputs.devices }}
       matrix: ${{ steps.dev.outputs.matrix }}
       tag: ${{ steps.up.outputs.tag }}
